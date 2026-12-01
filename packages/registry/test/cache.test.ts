@@ -78,6 +78,51 @@ function tmpCache(): string {
   return mkdtempSync(join(tmpdir(), "pd-cache-"));
 }
 
+test("concurrent sources finish in any order with deterministic output", async () => {
+  const sleep = (ms: number) =>
+    new Promise<void>((resolve) => setTimeout(resolve, ms));
+  const run = async (delays: [number, number]) => {
+    const dir = tmpCache();
+    const source = (id: string, delay: number) => ({
+      id,
+      url: `https://example.com/${id}`,
+      fetch: async () => {
+        await sleep(delay);
+        return {
+          raws: [
+            rawCandidate({
+              id: `${id}-candidate`,
+              registryUrl: `https://registry.example.com/${id}`,
+            }),
+          ],
+        };
+      },
+    });
+    const result = await refreshSnapshot({
+      cacheDir: dir,
+      now: NOW,
+      fetchers: [source("source-a", delays[0]), source("source-b", delays[1])],
+      probe: async (raw) => raw,
+    });
+    assert.equal(result.ok, true);
+    return {
+      manifest: readCacheManifest({ cacheDir: dir }),
+      snapshot: loadSnapshot({ cacheDir: dir }),
+    };
+  };
+  const first = await run([0, 20]);
+  const second = await run([20, 0]);
+  assert.deepEqual(first, second);
+  assert.deepEqual(Object.keys(first.manifest?.sources ?? {}), [
+    "source-a",
+    "source-b",
+  ]);
+  assert.deepEqual(
+    first.snapshot.candidates.map((c) => c.id),
+    ["source-a-candidate", "source-b-candidate"],
+  );
+});
+
 test("resolveCacheDir honors env override for tests", () => {
   process.env.PLUGIN_DETECTOR_CACHE_DIR = "/tmp/pd-test-override";
   try {

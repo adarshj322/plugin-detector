@@ -52,6 +52,10 @@ Release stages: `0.1` alpha, `0.5` beta, `1.0` stable.
   latest-version evidence from npm, PyPI, or GitHub where a source mapping
   exists. The default path stays offline; PATH-sourced CLIs and failed lookups
   remain `unknown` rather than being called outdated.
+- Registry refresh now fetches and probes all sources concurrently. Per-source
+  rate limits and probe budgets are unchanged; the manifest and snapshot are
+  sorted after the run so repeated refreshes stay deterministic. This removes
+  the sum-of-sources wall time that made unbounded refreshes take 45+ minutes.
 - Verified skill install plans now name the approved skill as
   `owner/repo@skill`. A bare repository URL would have installed every skill in
   the repository, exceeding the candidate the user approved.

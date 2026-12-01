@@ -603,7 +603,11 @@ export async function refreshSnapshot(
   const unprobed: NonNullable<CacheManifest["unprobed"]> = [];
   let succeeded = 0;
 
-  for (const fetcher of fetchers) {
+  // Sources are independent: overlap them so the slowest per-source limiter
+  // does not serialize the whole refresh. Shared run-level sets are
+  // reconciled after every source finishes.
+  await Promise.all(
+    fetchers.map(async (fetcher) => {
     let fetched: SourceFetch;
     try {
       fetched = await fetcher.fetch();
@@ -639,7 +643,7 @@ export async function refreshSnapshot(
             ? { lastModified: previous.lastModified }
             : {}),
         };
-        continue;
+        return;
       }
       failures[fetcher.url] =
         err instanceof Error ? err.message : String(err);
@@ -647,7 +651,7 @@ export async function refreshSnapshot(
         ok: false,
         error: failures[fetcher.url],
       };
-      continue;
+      return;
     }
     succeeded += 1;
     const handledIds = new Set<string>();
@@ -839,7 +843,13 @@ export async function refreshSnapshot(
     if (fetched.etag) manifestEntry.etag = fetched.etag;
     if (fetched.lastModified) manifestEntry.lastModified = fetched.lastModified;
     manifestSources[fetcher.id] = manifestEntry;
-  }
+    }),
+  );
+
+  // Concurrent sources finish in arbitrary order; sort manifest evidence so
+  // repeated refreshes produce the same file.
+  rejected.sort((a, b) => a.id.localeCompare(b.id) || a.reason.localeCompare(b.reason));
+  unprobed.sort((a, b) => a.id.localeCompare(b.id) || a.reason.localeCompare(b.reason));
 
   if (succeeded === 0) {
     return { ok: false, exitCode: 2, snapshot: null, failures, written: false };
@@ -913,10 +923,13 @@ export async function refreshSnapshot(
   if (writeSnapshotFile) {
     writeFileSync(join(dir, SNAPSHOT_FILENAME), JSON.stringify(snapshot, null, 2));
   }
+  const orderedSources = Object.fromEntries(
+    Object.entries(manifestSources).sort(([a], [b]) => a.localeCompare(b)),
+  );
   const manifest: CacheManifest = {
     schemaVersion: 1,
     generatedAt: nowIso,
-    sources: manifestSources,
+    sources: orderedSources,
     rejected,
     ...(unprobed.length > 0 ? { unprobed } : {}),
   };
