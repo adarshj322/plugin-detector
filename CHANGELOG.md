@@ -64,6 +64,10 @@ Release stages: `0.1` alpha, `0.5` beta, `1.0` stable.
 - Verified skill install plans now name the approved skill as
   `owner/repo@skill`. A bare repository URL would have installed every skill in
   the repository, exceeding the candidate the user approved.
+- Skill installs now pass `-g -a <harness> -y` to the skills CLI. Without them
+  the CLI installed project-scoped into the current directory (not the user
+  skill root the plan names), targeted every detected agent, and could prompt
+  interactively. Live-verified on a disposable Claude Code home.
 - Publisher candidates discovered through community listings are now enriched
   with public GitHub repository metadata (license, push activity, stars) before
   trust classification. Only allowlisted publisher orgs are queried, one request

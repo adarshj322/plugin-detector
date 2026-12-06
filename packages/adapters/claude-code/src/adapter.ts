@@ -235,7 +235,10 @@ export class ClaudeCodeAdapter implements HarnessAdapter {
         operations = [
           {
             kind: "run",
-            summary: `npx skills add ${source} (installs into ${dest})`,
+            // -g installs into the user skill root the plan names (not the
+            // current project), -a targets Claude Code only, -y is required in
+            // a non-interactive install.
+            summary: `npx skills add ${source} -g -a claude-code -y (installs into ${dest})`,
           },
         ];
         rollbackOperations = [
@@ -365,14 +368,15 @@ export class ClaudeCodeAdapter implements HarnessAdapter {
 
   private applySkillRun(op: InstallPlan["operations"][number]): string {
     const source = parseRunSource(op.summary);
-    const result = this.runCommand("npx", ["skills", "add", source]);
+    const args = ["skills", "add", source, "-g", "-a", "claude-code", "-y"];
+    const result = this.runCommand("npx", args);
     if (result.status !== 0) {
       throw new InstallError(
         "apply-failed",
-        `npx skills add ${source} failed with status ${result.status}.`,
+        `npx ${args.join(" ")} failed with status ${result.status}.`,
       );
     }
-    return `npx skills add ${source}`;
+    return `npx ${args.join(" ")}`;
   }
 
   private evidencePaths(): string[] {

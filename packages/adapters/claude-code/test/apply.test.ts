@@ -114,6 +114,24 @@ test("unverified candidate yields a recipe-only plan that apply refuses", async 
   assert.ok(!existsSync(join(home, ".claude.json")));
 });
 
+test("skill run installs globally for Claude Code, non-interactively", async () => {
+  const seen: string[][] = [];
+  const plan = adapter().installPlan(
+    candidate({ id: "s1", artifactType: "skill" }),
+    "verified",
+  );
+  const receipt = await adapter((cmd, args) => {
+    seen.push([cmd, ...args]);
+    return { status: 0 };
+  }).applyPlan(plan);
+  assert.deepEqual(seen, [
+    ["npx", "skills", "add", "@ex/c1", "-g", "-a", "claude-code", "-y"],
+  ]);
+  assert.deepEqual(receipt.applied, [
+    "npx skills add @ex/c1 -g -a claude-code -y",
+  ]);
+});
+
 test("failed skill run rolls back earlier file writes", async () => {
   const configPath = join(root, ".mcp.json");
   const preimage = '{"mcpServers":{}}\n';

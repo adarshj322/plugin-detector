@@ -145,7 +145,7 @@ test("skill plan names the single skill in a repository", () => {
   );
   assert.match(
     plan.operations[0]?.summary ?? "",
-    /npx skills add owner\/repo@my-skill/,
+    /npx skills add owner\/repo@my-skill -g -a opencode -y/,
   );
 });
 
@@ -159,8 +159,12 @@ test("skill run uses the injected runner only after verification", async () => {
     seen.push([cmd, ...args]);
     return { status: 0 };
   }).applyPlan(plan);
-  assert.deepEqual(seen, [["npx", "skills", "add", "@ex/c1"]]);
-  assert.deepEqual(receipt.applied, ["npx skills add @ex/c1"]);
+  assert.deepEqual(seen, [
+    ["npx", "skills", "add", "@ex/c1", "-g", "-a", "opencode", "-y"],
+  ]);
+  assert.deepEqual(receipt.applied, [
+    "npx skills add @ex/c1 -g -a opencode -y",
+  ]);
 });
 
 test("skill rollback never deletes the pre-existing skills dir", async () => {
