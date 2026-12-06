@@ -64,6 +64,9 @@ Release stages: `0.1` alpha, `0.5` beta, `1.0` stable.
 - Verified skill install plans now name the approved skill as
   `owner/repo@skill`. A bare repository URL would have installed every skill in
   the repository, exceeding the candidate the user approved.
+- Codex inventory now reads Codex's own skill root (`~/.codex/skills` and
+  project `.codex/skills`) in addition to the shared `~/.agents/skills`.
+  Live-verified on this machine, which had two skills the adapter missed.
 - Skill installs now pass `-g -a <harness> -y` to the skills CLI. Without them
   the CLI installed project-scoped into the current directory (not the user
   skill root the plan names), targeted every detected agent, and could prompt

@@ -219,6 +219,8 @@ export class CodexAdapter implements HarnessAdapter {
       path.join(this.home, ".codex", "auth.json"),
       path.join(this.root, ".codex", "config.toml"),
       path.join(this.root, ".codex", "config.json"),
+      path.join(this.home, ".codex", "skills"),
+      path.join(this.root, ".codex", "skills"),
       path.join(this.home, ".agents", "skills"),
       path.join(this.root, ".agents", "skills"),
     ];
@@ -394,18 +396,15 @@ export class CodexAdapter implements HarnessAdapter {
     records: CapabilityRecord[],
     warnings: string[],
   ): void {
-    this.inventorySkillRoot(
-      path.join(this.home, ".agents", "skills"),
-      "global",
-      records,
-      warnings,
-    );
-    this.inventorySkillRoot(
-      path.join(this.root, ".agents", "skills"),
-      "project",
-      records,
-      warnings,
-    );
+    // Codex reads its own skill root as well as the shared ~/.agents one.
+    for (const [skillRoot, scope] of [
+      [path.join(this.home, ".codex", "skills"), "global"],
+      [path.join(this.root, ".codex", "skills"), "project"],
+      [path.join(this.home, ".agents", "skills"), "global"],
+      [path.join(this.root, ".agents", "skills"), "project"],
+    ] as const) {
+      this.inventorySkillRoot(skillRoot, scope, records, warnings);
+    }
   }
 
   private inventorySkillRoot(

@@ -69,13 +69,18 @@ test("full fixture inventories plugins, mcp, and skills without secrets", async 
   assert.equal(dotted?.enabled, false);
 
   const skills = inventory.records.filter((entry) => entry.kind === "skill");
-  assert.equal(skills.length, 4);
+  assert.equal(skills.length, 5);
   assert.ok(skills.every((entry) => entry.contextCostClass === "per-use"));
   const good = skills.find(
     (entry) => entry.name === "global-skill" || entry.id.endsWith(":global-skill"),
   );
   assert.ok(good);
   assert.deepEqual(good?.capabilities, ["testing.e2e"]);
+  // Codex's own skill root is inventoried alongside the shared ~/.agents one.
+  const codexOwn = skills.find((entry) => entry.name === "codex-skill");
+  assert.ok(codexOwn);
+  assert.ok(codexOwn?.id.includes(":global:"));
+  assert.deepEqual(codexOwn?.capabilities, ["code-review.quality"]);
 
   const serialized = JSON.stringify(inventory);
   assert.ok(!serialized.includes("sk-codex-secret-value-that-must-never-appear"));

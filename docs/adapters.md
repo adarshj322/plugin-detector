@@ -107,6 +107,7 @@ artifacts with no source evidence.
 - `~/.codex/config.toml`, `~/.codex/config.json`, `~/.codex/auth.json`
   (`auth.json` proves installation and is **never read**)
 - project `.codex/config.toml` / `.codex/config.json`
+- `~/.codex/skills` and project `.codex/skills`
 - `~/.agents/skills` and project `.agents/skills`
 
 **Inventories**: skills, plugins, and MCP servers from Codex config. The TOML
