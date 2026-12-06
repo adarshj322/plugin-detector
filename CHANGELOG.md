@@ -70,13 +70,14 @@ Release stages: `0.1` alpha, `0.5` beta, `1.0` stable.
   per repository per run; an artifact-declared license is never overwritten and
   a failed or rate-limited lookup leaves the candidate unverified.
 - The bundled registry snapshot was refreshed against live sources and reviewed
-  on 2026-11-22: 35 evidence-backed candidates from skills.sh, GitHub, and a
+  on 2026-12-06: 171 evidence-backed candidates from skills.sh, GitHub, and a
   live awesome list (the dead `anthropics/awesome-claude-plugins` URL was
-  replaced). The refresh was bounded to 100 listings per source; four official
-  publisher skills are `verified`, the rest are community/unverified, and
-  license/maintenance coverage is partial. See the review record. `recommend`
-  now collapses mirror listings to one top-5/lifecycle slot per artifact name
-  and kind, keeping the best-scored record.
+  replaced). The unbounded refresh completed with concurrent sources and
+  checkpoint resume; 17 official publisher skills are `verified`, the rest are
+  community/unverified, and license/maintenance coverage is partial. See the
+  review record. `recommend` now collapses mirror listings to one
+  top-5/lifecycle slot per artifact name and kind, keeping the best-scored
+  record.
 - Lifecycle recipe tests cover OpenCode/Claude plugin and skill commands,
   user/global `-g` scope, project config edits, local plugins, MCP entries,
   external CLIs, unknown harness/scope fallback, shell-metacharacter rejection,

@@ -1,5 +1,7 @@
 # Registry review — 2026-11-22
 
+> Superseded by the 2026-12-06 unbounded review (171 candidates, 17 verified).
+
 Reviewed snapshot: `packages/registry/data/registry-snapshot.json`
 Generated: `2026-11-22T10:50:45.869Z`
 Candidates: **35** (all with probed artifact evidence)

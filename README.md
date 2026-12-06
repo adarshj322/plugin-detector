@@ -10,13 +10,13 @@ returns a short, explained recommendation set instead of a star-count dump.
 
 > **Status: 0.1.0 alpha.** The CLI, adapters, consent gate, and recommendation
 > benchmark are implemented and tested. The bundled registry snapshot was
-> refreshed and reviewed on **2026-11-22** (35 evidence-backed candidates from
-> live public sources, including **4 verified official publisher skills**), but
+> refreshed and reviewed on **2026-12-06** (171 evidence-backed candidates from
+> live public sources, including **17 verified official publisher skills**), but
 > it remains a seed for v1.0: most candidates are community/unverified, license
 > and maintenance coverage are partial, and some profiles still return
 > `no-good-candidates`. See
 > [Registry snapshot status](#registry-snapshot-status),
-> [the review record](docs/registry-review-2026-11-22.md), and
+> [the review record](docs/registry-review-2026-12-06.md), and
 > [CHANGELOG.md](CHANGELOG.md#unresolved-v10-gates).
 
 - Node.js **>= 22**
@@ -296,15 +296,15 @@ The skill requires the `plugin-detector` binary on `PATH` (or resolves it throug
 
 The repository ships a refreshed **seed snapshot** at
 `packages/registry/data/registry-snapshot.json`: `schemaVersion: 1`,
-`generatedAt: 2026-11-22T10:50:45.869Z`, **35 evidence-backed candidates**.
-The refresh was bounded to 100 listings per source to keep the release
-operation under an hour. All four sources were healthy; 35 candidates were
-probed, 99 listings were unprobed, and 95 were rejected with recorded reasons.
-Four official publisher skills are `verified`; the other 31 candidates are
-community/unverified. License coverage is 21/35 and maintenance evidence is
-8/35, so this is progress toward v1.0 rather than a release corpus. The detailed
-review is in
-[`docs/registry-review-2026-11-22.md`](docs/registry-review-2026-11-22.md).
+`generatedAt: 2026-12-06T11:46:24.588Z`, **171 evidence-backed candidates**.
+The unbounded refresh completed in about 65 minutes with sources running
+concurrently and probe checkpointing enabled. All four sources were healthy;
+171 candidates were probed, 390 listings were unprobed, and 449 were rejected
+with recorded reasons. **17** official publisher skills are `verified`; the
+other 154 candidates are community/unverified. License coverage is 76/171 and
+maintenance evidence is 43/171, so this is progress toward v1.0 rather than a
+release corpus. The detailed review is in
+[`docs/registry-review-2026-12-06.md`](docs/registry-review-2026-12-06.md).
 
 Mirror records from different listings are kept in the snapshot as source
 evidence, but `recommend` and lifecycle candidate selection collapse them to one
