@@ -64,6 +64,9 @@ Release stages: `0.1` alpha, `0.5` beta, `1.0` stable.
 - Verified skill install plans now name the approved skill as
   `owner/repo@skill`. A bare repository URL would have installed every skill in
   the repository, exceeding the candidate the user approved.
+- Cursor inventory treats a 0-byte config file (`mcp.json` exists empty on
+  real installs) as an empty config instead of a parse error that marked the
+  whole inventory `partial`. Live-verified on this machine.
 - Codex inventory now reads Codex's own skill root (`~/.codex/skills` and
   project `.codex/skills`) in addition to the shared `~/.agents/skills`.
   Live-verified on this machine, which had two skills the adapter missed.

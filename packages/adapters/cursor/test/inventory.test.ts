@@ -91,6 +91,12 @@ test("full fixture is detected and inventories mcp, skills, rules, commands with
   assert.ok(!serialized.includes("db-secret-value-that-must-never-appear"));
 });
 
+test("a 0-byte config file is an empty config, not a parse error", async () => {
+  const inventory = await adapterFor("empty-config").inventory();
+  assert.equal(inventory.status, "ok");
+  assert.deepEqual(inventory.warnings, []);
+});
+
 test("unknown sections warn but known entries survive", async () => {
   const inventory = await adapterFor("unknown").inventory();
   assert.equal(inventory.status, "partial");

@@ -262,7 +262,9 @@ export class CursorAdapter implements HarnessAdapter {
       }
       let parsed: unknown;
       try {
-        parsed = JSON.parse(stripJsonc(text)) as unknown;
+        // An empty file is an empty config (0-byte mcp.json exists on real
+        // installs), not malformed JSON.
+        parsed = JSON.parse(text.trim() === "" ? "{}" : stripJsonc(text)) as unknown;
       } catch (error) {
         warnings.push(
           `Cannot parse ${file}: ${error instanceof Error ? error.message : String(error)}`,
