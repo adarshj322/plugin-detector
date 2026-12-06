@@ -27,6 +27,7 @@ import {
   skillCapabilitiesFromFrontmatter,
   skillInstallSpec,
   skillNameFromFrontmatter,
+  skillNameFromSpec,
   stripJsonc,
 } from "@plugin-detector/adapter-shared";
 
@@ -108,6 +109,16 @@ interface ParsedConfig {
   path: string;
   scope: "project" | "local" | "user";
   value: Record<string, unknown>;
+}
+
+// Exact directory a skill spec installs into, or undefined when the spec does
+// not name one skill (scoped npm names, URLs, bare packages).
+function skillDirectory(
+  skillsRoot: string,
+  spec: string,
+): string | undefined {
+  const name = skillNameFromSpec(spec);
+  return name === undefined ? undefined : path.join(skillsRoot, name);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -231,10 +242,15 @@ export class ClaudeCodeAdapter implements HarnessAdapter {
     if (trust === "verified" && supported && !pluginRecipeOnly) {
       if (candidate.artifactType === "skill") {
         const dest = path.join(this.home, ".claude", "skills");
-        backupRefs.push(dest);
+        // Back up the exact skill directory when the spec names one, so
+        // rollback can remove what the install created. An unparseable spec
+        // keeps the conservative root backup and the manual recipe.
+        const skillDir = skillDirectory(dest, source);
+        backupRefs.push(skillDir ?? dest);
         operations = [
           {
             kind: "run",
+            ...(skillDir === undefined ? {} : { target: skillDir }),
             // -g installs into the user skill root the plan names (not the
             // current project), -a targets Claude Code only, -y is required in
             // a non-interactive install.
@@ -244,7 +260,10 @@ export class ClaudeCodeAdapter implements HarnessAdapter {
         rollbackOperations = [
           {
             kind: "recipe",
-            summary: `Remove the installed skill directory for "${candidate.id}" under ${dest}.`,
+            summary:
+              skillDir === undefined
+                ? `Remove the installed skill directory for "${candidate.id}" under ${dest}.`
+                : `Rollback removes the created ${skillDir}; a pre-existing directory is left untouched.`,
           },
         ];
       } else {
@@ -368,6 +387,11 @@ export class ClaudeCodeAdapter implements HarnessAdapter {
 
   private applySkillRun(op: InstallPlan["operations"][number]): string {
     const source = parseRunSource(op.summary);
+    // Record the preimage (or its absence) of the exact skill directory so
+    // rollback can remove it when this install created it.
+    if (op.target !== undefined) {
+      backupFile(op.target, undefined, { removeCreatedDirectory: true });
+    }
     const args = ["skills", "add", source, "-g", "-a", "claude-code", "-y"];
     const result = this.runCommand("npx", args);
     if (result.status !== 0) {

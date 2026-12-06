@@ -1,6 +1,6 @@
 import test, { beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -276,6 +276,32 @@ test("restore leaves directories created after backup in place", () => {
   mkdirSync(target, { recursive: true });
   assert.deepEqual(restoreBackups([target], stateDir), []);
   assert.ok(statSync(target).isDirectory());
+});
+
+test("opt-in restore removes an empty directory the install created", () => {
+  const target = join(workDir, "sql-code-review");
+  backupFile(target, stateDir, { removeCreatedDirectory: true });
+  mkdirSync(target, { recursive: true });
+  assert.deepEqual(restoreBackups([target], stateDir), [target]);
+  assert.equal(existsSync(target), false);
+});
+
+test("opt-in restore removes the created skill directory with its content", () => {
+  const target = join(workDir, "sql-code-review");
+  backupFile(target, stateDir, { removeCreatedDirectory: true });
+  mkdirSync(target, { recursive: true });
+  writeFileSync(join(target, "SKILL.md"), "# skill\n");
+  assert.deepEqual(restoreBackups([target], stateDir), [target]);
+  assert.equal(existsSync(target), false);
+});
+
+test("opt-in restore never removes a pre-existing directory", () => {
+  const target = join(workDir, "sql-code-review");
+  mkdirSync(target, { recursive: true });
+  backupFile(target, stateDir, { removeCreatedDirectory: true });
+  writeFileSync(join(target, "SKILL.md"), "# skill\n");
+  assert.deepEqual(restoreBackups([target], stateDir), []);
+  assert.equal(readFileSync(join(target, "SKILL.md"), "utf8"), "# skill\n");
 });
 
 test("parse-back validation failure restores the preimage", () => {

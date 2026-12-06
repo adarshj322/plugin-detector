@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CandidateSchema, type Candidate } from "@plugin-detector/core";
-import { skillInstallSpec } from "../src/install-source.js";
+import { skillInstallSpec, skillNameFromSpec } from "../src/install-source.js";
 
 const PROBED_AT = "2026-11-01T00:00:00.000Z";
 
@@ -60,6 +60,13 @@ test("non-GitHub and non-skill candidates keep their existing source", () => {
     skillInstallSpec(candidate({ artifactType: "plugin" })),
     "https://github.com/owner/repo",
   );
+});
+
+test("a skill spec names its single installed skill", () => {
+  assert.equal(skillNameFromSpec("owner/repo@my-skill"), "my-skill");
+  assert.equal(skillNameFromSpec("@scope/pkg"), undefined);
+  assert.equal(skillNameFromSpec("owner/repo"), undefined);
+  assert.equal(skillNameFromSpec("owner/repo@bad name"), undefined);
 });
 
 test("an unsafe skill name falls back to the repository source", () => {

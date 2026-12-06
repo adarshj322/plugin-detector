@@ -202,6 +202,40 @@ test("created config files are removed on rollback", async () => {
   assert.ok(!existsSync(configPath));
 });
 
+test("skill rollback removes the skill directory the install created", async () => {
+  const skillDir = join(home, ".claude", "skills", "my-skill");
+  const runner = () => {
+    mkdirSync(skillDir, { recursive: true });
+    writeFileSync(join(skillDir, "SKILL.md"), "# skill\n");
+    return { status: 0 };
+  };
+  const plan = adapter(runner).installPlan(
+    candidate({
+      id: "owner/repo/my-skill",
+      artifactType: "skill",
+      packageName: undefined,
+      repositoryUrl: "https://github.com/owner/repo",
+      artifactEvidence: {
+        kind: "skill",
+        sourceUrl: "https://skills.sh/api/download/owner/repo/my-skill",
+        resolvedRef: "main",
+        contentHash: "a".repeat(64),
+        license: "MIT",
+        name: "my-skill",
+        capabilities: [],
+        evidenceSnippets: ["name: my-skill"],
+        retrievedAt: "2026-11-01T00:00:00.000Z",
+      },
+    }),
+    "verified",
+  );
+  await adapter(runner).applyPlan(plan);
+  assert.ok(existsSync(skillDir));
+  const rolled = await adapter().rollback(plan);
+  assert.deepEqual(rolled.restored, [skillDir]);
+  assert.equal(existsSync(skillDir), false);
+});
+
 test("skill rollback never deletes the pre-existing skills dir", async () => {
   const dest = join(home, ".claude", "skills");
   mkdirSync(dest, { recursive: true });

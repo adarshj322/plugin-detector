@@ -178,15 +178,30 @@ interface BackupMeta {
   target: string;
   existed: boolean;
   isDirectory: boolean;
+  // Opt-in: when the preimage was absent and an external command later
+  // created a directory here, rollback removes that directory. Only skill
+  // installs set this, and only for the exact skill directory.
+  removeCreatedDirectory?: boolean;
+}
+
+export interface BackupOptions {
+  removeCreatedDirectory?: boolean;
 }
 
 // Snapshot the preimage (or its absence) before any write. Never throws for
 // missing paths: absence is itself the preimage.
-export function backupFile(target: string, dir?: string): string | null {
+export function backupFile(
+  target: string,
+  dir?: string,
+  opts: BackupOptions = {},
+): string | null {
   const meta: BackupMeta = {
     target: path.resolve(target),
     existed: existsSync(target),
     isDirectory: false,
+    ...(opts.removeCreatedDirectory === true
+      ? { removeCreatedDirectory: true }
+      : {}),
   };
   let bytes: Buffer | null = null;
   if (meta.existed) {
@@ -257,8 +272,15 @@ export function restoreBackups(targets: string[], dir?: string): string[] {
       restored.push(target);
     } else if (existsSync(resolved)) {
       try {
-        if (!statSync(resolved).isDirectory()) {
+        const isDirectory = statSync(resolved).isDirectory();
+        if (!isDirectory) {
           rmSync(resolved);
+          restored.push(target);
+        } else if (meta.removeCreatedDirectory === true) {
+          // The preimage was absent, so the directory is entirely the
+          // install's: removing it restores the recorded state. Only skill
+          // installs opt in, and only for the exact skill directory.
+          rmSync(resolved, { recursive: true });
           restored.push(target);
         }
       } catch {

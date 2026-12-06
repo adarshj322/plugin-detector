@@ -22,6 +22,16 @@ function githubRepo(value: string | undefined): string | undefined {
   }
 }
 
+// The single skill a `owner/repo@skill` spec installs. A scoped npm name
+// (`@scope/pkg`) or a bare package has no skill segment and yields undefined,
+// so callers keep their conservative fallback.
+export function skillNameFromSpec(spec: string): string | undefined {
+  const at = spec.indexOf("@", 1);
+  if (at <= 0) return undefined;
+  const name = spec.slice(at + 1).trim();
+  return SAFE_SKILL.test(name) ? name : undefined;
+}
+
 export function skillInstallSpec(candidate: Candidate): string {
   const fallback =
     candidate.packageName ?? candidate.repositoryUrl ?? candidate.id;

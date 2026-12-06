@@ -167,6 +167,42 @@ test("skill run uses the injected runner only after verification", async () => {
   ]);
 });
 
+test("skill rollback removes the skill directory the install created", async () => {
+  const skillDir = join(home, ".config", "opencode", "skills", "my-skill");
+  const runner = () => {
+    mkdirSync(skillDir, { recursive: true });
+    writeFileSync(join(skillDir, "SKILL.md"), "# skill\n");
+    return { status: 0 };
+  };
+  const plan = adapter(runner).installPlan(
+    candidate({
+      id: "owner/repo/my-skill",
+      artifactType: "skill",
+      packageName: undefined,
+      repositoryUrl: "https://github.com/owner/repo",
+      artifactEvidence: {
+        kind: "skill",
+        sourceUrl: "https://skills.sh/api/download/owner/repo/my-skill",
+        resolvedRef: "main",
+        contentHash: "a".repeat(64),
+        license: "MIT",
+        name: "my-skill",
+        capabilities: [],
+        evidenceSnippets: ["name: my-skill"],
+        retrievedAt: "2026-11-01T00:00:00.000Z",
+      },
+    }),
+    "verified",
+  );
+  await adapter(runner).applyPlan(plan);
+  assert.ok(existsSync(skillDir));
+  const rollback = await adapter().rollback(plan);
+  assert.deepEqual(rollback.restored, [skillDir]);
+  assert.equal(existsSync(skillDir), false);
+  // The pre-existing skills root is never deleted.
+  assert.ok(existsSync(join(home, ".config", "opencode", "skills")));
+});
+
 test("skill rollback never deletes the pre-existing skills dir", async () => {
   const dest = join(home, ".config", "opencode", "skills");
   mkdirSync(dest, { recursive: true });
