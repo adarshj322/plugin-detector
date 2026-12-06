@@ -5,6 +5,7 @@ import { NotModified, SourceHttpError } from "../src/sources/http.js";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  appendResumeRecord,
   buildSnapshot,
   extendedQueries,
   GithubProbeError,
@@ -12,10 +13,12 @@ import {
   MAX_EXTRA_QUERIES,
   normalizeCandidate,
   PackageProbeError,
+  probeCacheKey,
   probeRawCandidate,
   probeSkillsSh,
   readCacheManifest,
   refreshSnapshot,
+  RESUME_FILENAME,
   resolveCacheDir,
   SkillsShProbeError,
   type RawCandidate,
@@ -77,6 +80,44 @@ function fetcherOf(url: string, raws: RawCandidate[] | Error) {
 function tmpCache(): string {
   return mkdtempSync(join(tmpdir(), "pd-cache-"));
 }
+
+test("a checkpointed probe is reused and cleared after success", async () => {
+  const dir = tmpCache();
+  const raw = rawCandidate();
+  appendResumeRecord(dir, probeCacheKey(raw, "source-a"), raw, NOW);
+  let calls = 0;
+  const result = await refreshSnapshot({
+    cacheDir: dir,
+    now: NOW,
+    fetchers: [fetcherOf(SOURCE_URL, [raw])],
+    probe: async () => {
+      calls += 1;
+      throw new Error("resumed probe must not run");
+    },
+  });
+  assert.equal(calls, 0);
+  assert.equal(result.snapshot?.candidates.length, 1);
+  assert.equal(existsSync(join(dir, RESUME_FILENAME)), false);
+});
+
+test("resume:false ignores a checkpoint and probes again", async () => {
+  const dir = tmpCache();
+  const raw = rawCandidate();
+  appendResumeRecord(dir, probeCacheKey(raw, "source-a"), raw, NOW);
+  let calls = 0;
+  const result = await refreshSnapshot({
+    cacheDir: dir,
+    now: NOW,
+    resume: false,
+    fetchers: [fetcherOf(SOURCE_URL, [raw])],
+    probe: async (candidate) => {
+      calls += 1;
+      return candidate;
+    },
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.snapshot?.candidates.length, 1);
+});
 
 test("concurrent sources finish in any order with deterministic output", async () => {
   const sleep = (ms: number) =>

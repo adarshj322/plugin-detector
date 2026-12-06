@@ -45,6 +45,18 @@ test("registry refresh --use-case sends the profile signal queries to refresh", 
   assert.deepEqual(seen?.extraQueries, profile.signalQueries);
 });
 
+test("registry refresh --no-resume disables checkpoint reuse", async () => {
+  let seen: RefreshOptions | undefined;
+  const result = await registryRefresh(["--no-resume"], {
+    refresh: async (opts) => {
+      seen = opts;
+      return emptyResult();
+    },
+  });
+  assert.equal(result.exitCode, 0);
+  assert.equal(seen?.resume, false);
+});
+
 test("registry refresh rejects an unknown use-case without fetching", async () => {
   let called = 0;
   const result = await registryRefresh(

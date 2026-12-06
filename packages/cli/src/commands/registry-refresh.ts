@@ -33,6 +33,7 @@ export async function registryRefresh(
   let limit: number | undefined;
   let useCase: string | undefined;
   let profilePath: string | undefined;
+  let resume = true;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if ((arg === "--cache-dir" || arg === "--cacheDir") && i + 1 < argv.length) {
@@ -51,11 +52,13 @@ export async function registryRefresh(
     } else if (arg === "--profile" && i + 1 < argv.length) {
       profilePath = argv[i + 1];
       i += 1;
+    } else if (arg === "--no-resume") {
+      resume = false;
     } else if (arg === "--help" || arg === "-h") {
       return {
         exitCode: 0,
         message:
-          "usage: plugin-detector registry refresh [--cache-dir <dir>] [--limit <n>] [--use-case <id> | --profile <file>]",
+          "usage: plugin-detector registry refresh [--cache-dir <dir>] [--limit <n>] [--no-resume] [--use-case <id> | --profile <file>]",
       };
     } else {
       return { exitCode: 1, message: `unknown argument: ${arg}` };
@@ -99,6 +102,7 @@ export async function registryRefresh(
     ...(cacheDir ? { cacheDir } : {}),
     ...(limit !== undefined ? { limit } : {}),
     ...(extraQueries === undefined ? {} : { extraQueries }),
+    ...(resume ? {} : { resume: false }),
   });
   if (!result.ok) {
     const details = Object.entries(result.failures)

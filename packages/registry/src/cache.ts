@@ -15,6 +15,12 @@ import {
 import { probeSkillsSh, SkillsShProbeError } from "./probe-skills-sh.js";
 import { enrichPublisherCandidate } from "./publisher-metadata.js";
 import {
+  appendResumeRecord,
+  clearResumeCache,
+  loadResumeCache,
+  probeCacheKey,
+} from "./resume.js";
+import {
   buildSnapshot,
   parseSnapshot,
   type RegistrySnapshot,
@@ -123,6 +129,8 @@ export interface RefreshOptions {
   probe?: ProbeCandidate | undefined;
   // Profile signal terms appended to source discovery queries only.
   extraQueries?: readonly string[] | undefined;
+  // Reuse completed probes from a previous interrupted run (default true).
+  resume?: boolean | undefined;
 }
 
 export interface RefreshResult {
@@ -522,7 +530,10 @@ export async function refreshSnapshot(
   opts: RefreshOptions = {},
 ): Promise<RefreshResult> {
   const dir = resolveCacheDir(opts.cacheDir);
-  const nowIso = (opts.now ?? new Date()).toISOString();
+  const now = opts.now ?? new Date();
+  const nowIso = now.toISOString();
+  const resumeCache =
+    opts.resume === false ? new Map<string, RawCandidate>() : loadResumeCache(dir, now);
   const timeoutMs = opts.timeoutMs ?? 15000;
   const extraQueries = opts.extraQueries ?? [];
   const prev = readSnapshotFile(join(dir, SNAPSHOT_FILENAME));
@@ -575,17 +586,19 @@ export async function refreshSnapshot(
   const probe = opts.probe ?? probeRawCandidate;
   const probeCache = new Map<string, Promise<RawCandidate>>();
   const probeOnce = (raw: RawCandidate, sourceId: string): Promise<RawCandidate> => {
-    const key = [
-      sourceId,
-      raw.id ?? "",
-      raw.repositoryUrl ?? "",
-      raw.packageName ?? "",
-      raw.pinnedRef ?? "",
-      raw.defaultBranch ?? "",
-    ].join("|");
+    const key = probeCacheKey(raw, sourceId);
     const cached = probeCache.get(key);
     if (cached !== undefined) return cached;
-    const pending = probe(raw, sourceId);
+    const resumed = resumeCache.get(key);
+    if (resumed !== undefined) {
+      const hit = Promise.resolve(resumed);
+      probeCache.set(key, hit);
+      return hit;
+    }
+    const pending = probe(raw, sourceId).then((probed) => {
+      appendResumeRecord(dir, key, probed, now);
+      return probed;
+    });
     probeCache.set(key, pending);
     return pending;
   };
@@ -934,6 +947,9 @@ export async function refreshSnapshot(
     ...(unprobed.length > 0 ? { unprobed } : {}),
   };
   writeFileSync(join(dir, MANIFEST_FILENAME), JSON.stringify(manifest, null, 2));
+  // A completed refresh has no work to resume; keep the cache only when no
+  // snapshot was written (for example, every probe failed).
+  if (writeSnapshotFile) clearResumeCache(dir);
   return {
     ok: true,
     exitCode: 0,

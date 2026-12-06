@@ -9,5 +9,6 @@ export * from "./trust.js";
 export * from "./publisher-metadata.js";
 export * from "./snapshot.js";
 export * from "./cache.js";
+export * from "./resume.js";
 export * from "./review.js";
 export * from "./updates.js";

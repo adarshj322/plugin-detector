@@ -52,6 +52,11 @@ Release stages: `0.1` alpha, `0.5` beta, `1.0` stable.
   latest-version evidence from npm, PyPI, or GitHub where a source mapping
   exists. The default path stays offline; PATH-sourced CLIs and failed lookups
   remain `unknown` rather than being called outdated.
+- Registry refresh checkpoints each completed artifact probe to a local
+  `registry-refresh-cache.jsonl` under the cache directory. A rerun within 24
+  hours reuses those probes and skips their network work, so a shutdown or
+  server restart no longer discards a long refresh. `--no-resume` ignores the
+  checkpoint; a completed refresh removes it.
 - Registry refresh now fetches and probes all sources concurrently. Per-source
   rate limits and probe budgets are unchanged; the manifest and snapshot are
   sorted after the run so repeated refreshes stay deterministic. This removes

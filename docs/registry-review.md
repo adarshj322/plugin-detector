@@ -21,6 +21,9 @@ plugin-detector registry review --cache-dir ~/.cache/plugin-detector
 # Machine-readable report
 plugin-detector registry review --cache-dir ~/.cache/plugin-detector --json
 
+# Refresh resumes completed probes from a previous interrupted run by default.
+# Pass --no-resume to `registry refresh` to ignore that checkpoint and re-probe.
+
 # Save the same report as JSON (writes only this file)
 plugin-detector registry review --cache-dir ~/.cache/plugin-detector \
   --json --out registry-review.json

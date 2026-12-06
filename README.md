@@ -315,7 +315,9 @@ each listed artifact (SKILL.md /
 plugin.json, or npm/PyPI metadata) before accepting it: only candidates with
 real artifact evidence enter the snapshot. Sources are refreshed concurrently;
 per-source rate limits still apply, and the manifest/snapshot are sorted so a
-repeated run is deterministic. Listing-only records and probe
+repeated run is deterministic. Completed probes are checkpointed locally, so a
+rerun within 24 hours resumes instead of re-fetching them; `--no-resume` starts
+fresh. Listing-only records and probe
 failures stay visible in `registry-manifest.json` (`unprobed` and `rejected`)
 and can never produce a write plan. A prior probed candidate is preserved when
 a transient source failure (network/timeout/5xx) or a partial source query
