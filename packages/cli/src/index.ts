@@ -27,7 +27,7 @@ function usage(): number {
       "  profiles list",
       "  profiles init <file>",
       "  profiles validate <file>",
-      "  registry refresh [--cache-dir <dir>] [--limit <n>] [--use-case <id> | --profile <file>]",
+      "  registry refresh [--cache-dir <dir>] [--limit <n>] [--no-resume] [--use-case <id> | --profile <file>]",
       "  registry review [--cache-dir <dir>] [--json] [--out <file>]",
       "  plan --candidate <id> --harness <name> [--json] [--out <file>] [--cache-dir DIR] [--home DIR] [--root DIR]",
       "  approve --candidate <id> --plan <sha256> [--plan-file <file>] [--ttl-minutes N] [--json]",
